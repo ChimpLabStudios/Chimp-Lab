@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chimp Lab</title>
+<meta name="description" content="Get Chimp Lab today on Meta Quest.">
+<link rel="icon" href="avatar.png">
+<style>
+  @font-face {
+    font-family: "Vito";
+    src: url("VitoBold.otf") format("opentype");
+    font-display: swap;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Vito", "Segoe UI", system-ui, sans-serif;
+    font-weight: normal;
+    color: #fff;
+    background: #0c2a8c;
+    overflow-x: hidden;
+  }
+
+  .waves { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+  .waves svg {
+    position: absolute; left: 0; width: 200%; height: 100%;
+    animation: drift 30s linear infinite;
+  }
+  .waves svg:nth-child(2) { animation-duration: 45s; animation-direction: reverse; opacity: .7; }
+  @keyframes drift { to { transform: translateX(-50%); } }
+
+  #enter {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    cursor: pointer;
+    transition: opacity .8s ease, visibility .8s ease;
+  }
+  #enter span { font-size: 1.15rem; font-weight: normal; color: #fff; }
+  #enter.gone { opacity: 0; visibility: hidden; }
+
+  main {
+    position: relative; z-index: 2;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+
+  .latest { margin: 18px auto 0; max-width: 360px; }
+  .latest p {
+    margin-bottom: 8px;
+    font-size: .85rem; color: rgba(255, 255, 255, 0.7);
+    text-align: left;
+  }
+  .player {
+    position: relative;
+    display: block; width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #050d2e;
+    cursor: pointer;
+    padding: 0;
+    color: #fff; text-align: left;
+  }
+  .player .thumb {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform .4s ease, filter .3s ease;
+    filter: brightness(.8);
+  }
+  .player:hover .thumb { transform: scale(1.04); filter: brightness(.95); }
+  .player .shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(3, 10, 40, 0.9) 0%, rgba(3, 10, 40, 0) 55%);
+  }
+  .player .play {
+    position: absolute; left: 50%; top: 45%;
+    width: 64px; height: 44px; margin: -22px 0 0 -32px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px;
+    background: rgba(33, 33, 33, 0.8);
+    transition: background .15s ease;
+  }
+  .player:hover .play { background: #ff0033; }
+  .player .play svg { width: 22px; height: 22px; fill: #fff; margin-left: 2px; }
+  .player .info {
+    position: absolute; left: 12px; right: 12px; bottom: 10px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+  }
+  .player .title { font-size: .95rem; line-height: 1.2; }
+  .player .len {
+    flex-shrink: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: .72rem; font-weight: 600;
+    padding: 2px 6px; border-radius: 4px;
+    background: rgba(0, 0, 0, 0.7);
+  }
+  .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .card {
+    position: relative;
+    width: 100%; max-width: 620px;
+    padding: 28px 32px 40px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    text-align: center;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity .9s ease, transform .9s ease;
+  }
+  .card.show { opacity: 1; transform: none; }
+
+  .avatar {
+    width: 100px; height: 100px; margin: 0 auto 10px;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  h1 {
+    font-size: 2rem; font-weight: normal;
+    text-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
+  }
+
+  .bio {
+    margin-top: 6px;
+    min-height: 1.4em;
+    font-size: 1rem;
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .bio::after { content: "|"; margin-left: 1px; animation: blink 1s step-end infinite; }
+  .bio.done::after { content: ""; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .socials { display: flex; justify-content: center; gap: 16px; margin-top: 16px; }
+  .socials a { display: block; transition: transform .2s; }
+  .socials a:hover { transform: translateY(-2px); }
+  .socials svg { width: 30px; height: 30px; fill: #fff; filter: drop-shadow(0 0 6px rgba(255,255,255,.45)); }
+
+  .buttons { display: grid; gap: 10px; margin-top: 20px; }
+  .btn {
+    display: flex; align-items: center; gap: 14px;
+    padding: 9px 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    color: #fff; text-decoration: none; text-align: left;
+    transition: background .2s;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.12); }
+  .btn .icon {
+    width: 42px; height: 42px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+    background: #1747d1;
+  }
+  .btn .icon svg { width: 22px; height: 22px; fill: #fff; }
+  .btn b { display: block; font-size: 1rem; font-weight: normal; }
+  .btn small { font-size: .82rem; color: rgba(255, 255, 255, 0.6); }
+
+  .views {
+    position: absolute; left: 16px; bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+    font-size: .85rem; color: rgba(255, 255, 255, 0.75);
+  }
+  .views svg { width: 16px; height: 16px; fill: currentColor; }
+
+  #mute, button { font-family: inherit; }
+  #audio {
+    position: fixed; top: 16px; left: 16px; z-index: 3;
+    height: 40px;
+    display: none; align-items: center;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  #mute {
+    width: 38px; height: 38px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: 0;
+    cursor: pointer;
+  }
+  #mute svg { width: 20px; height: 20px; fill: #fff; }
+  #volume {
+    -webkit-appearance: none; appearance: none;
+    width: 0; height: 4px; margin: 0;
+    opacity: 0;
+    border-radius: 999px;
+    background: linear-gradient(to right, #fff var(--v, 40%), rgba(255, 255, 255, 0.25) var(--v, 40%));
+    cursor: pointer;
+    transition: width .25s ease .3s, margin .25s ease .3s, opacity .2s ease .3s;
+  }
+  #audio:hover #volume, #audio:has(:focus-visible) #volume {
+    width: 100px; margin-right: 14px; opacity: 1;
+    transition-delay: 0s;
+  }
+  @media (hover: none) { #volume { width: 100px; margin-right: 14px; opacity: 1; } }
+  #volume::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #fff; border: 0;
+  }
+  #volume::-moz-range-thumb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #fff; border: 0;
+  }
+
+  @media (max-width: 480px) {
+    main { padding-top: 70px; }
+    .card { padding: 28px 18px 42px; }
+    h1 { font-size: 1.7rem; }
+    .btn b { font-size: .9rem; }
+    .btn small { font-size: .72rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="waves" aria-hidden="true">
+  <svg viewBox="0 0 2400 1000" preserveAspectRatio="none">
+    <path fill="#1238b0" d="M0 220 C300 120 600 320 900 220 S1500 120 1800 220 S2100 320 2400 220 V420 C2100 520 1800 320 1500 420 S900 520 600 420 S300 320 0 420 Z"/>
+    <path fill="#1238b0" d="M0 680 C300 580 600 780 900 680 S1500 580 1800 680 S2100 780 2400 680 V820 C2100 920 1800 720 1500 820 S900 920 600 820 S300 720 0 820 Z"/>
+  </svg>
+  <svg viewBox="0 0 2400 1000" preserveAspectRatio="none">
+    <path fill="#0a2378" d="M0 480 C400 380 800 580 1200 480 S2000 380 2400 480 V600 C2000 700 1600 500 1200 600 S400 700 0 600 Z"/>
+    <path fill="#163fbf" d="M0 60 C400 -20 800 140 1200 60 S2000 -20 2400 60 V140 C2000 220 1600 60 1200 140 S400 220 0 140 Z"/>
+  </svg>
+</div>
+
+<div id="enter"><span>click to enter...</span></div>
+
+<!-- Put a song file next to this page (e.g. music.mp3) to play it after "click to enter". -->
+<audio id="music" src="music.mp3" loop preload="auto"></audio>
+<div id="audio">
+<button id="mute" title="Mute">
+  <svg id="volOn" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+  <svg id="volOff" viewBox="0 0 24 24" style="display:none"><path d="M16.5 12A4.5 4.5 0 0 0 14 8v2.2l2.5 2.5V12zm2.5 0c0 .9-.2 1.8-.5 2.6l1.5 1.5A9 9 0 0 0 14 3.2v2.1a7 7 0 0 1 5 6.7zM4.3 3 3 4.3 7.7 9H3v6h4l5 5v-6.7l4.3 4.3c-.7.5-1.4.9-2.3 1.2v2.1c1.4-.3 2.7-1 3.7-1.8L19.7 21 21 19.7 4.3 3zM12 4 9.9 6.1 12 8.2V4z"/></svg>
+</button>
+<input id="volume" type="range" min="0" max="100" value="40" aria-label="Volume">
+</div>
+
+<main>
+  <div class="card" id="card">
+    <div class="avatar"><img src="avatar.png" alt="Chimp Lab"></div>
+    <h1>Chimp Lab</h1>
+    <p class="bio" id="bio"></p>
+
+    <div class="socials">
+      <a id="discordLink" href="#" target="_blank" rel="noopener" title="Discord">
+        <svg viewBox="0 0 24 24"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7zM8 15.4c-1.2 0-2.1-1.1-2.1-2.4S6.8 10.6 8 10.6s2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4zm8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4z"/></svg>
+      </a>
+      <a id="tiktokLink" href="#" target="_blank" rel="noopener" title="TikTok">
+        <svg viewBox="0 0 24 24"><path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.2V2h-3.4v13.4a2.9 2.9 0 1 1-2-2.7V9.2a6.3 6.3 0 1 0 5.4 6.2V8.6a8.2 8.2 0 0 0 4.8 1.5V6.7h-1z"/></svg>
+      </a>
+    </div>
+
+    <div class="buttons">
+      <a class="btn" id="metaLink" href="#" target="_blank" rel="noopener">
+        <span class="icon"><svg viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1zM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1z"/></svg></span>
+        <span><b>Download on Meta</b><small>Get Chimp Lab for Quest</small></span>
+      </a>
+      <a class="btn" id="youtubeBtn" href="#" target="_blank" rel="noopener">
+        <span class="icon" style="background:#e62117"><svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></span>
+        <span><b>YouTube</b><small>@AsherGTYT</small></span>
+      </a>
+      <a class="btn" id="yapperBtn" href="#" target="_blank" rel="noopener">
+        <span class="icon" style="background:#fff"><img src="yapper.png" alt="" style="width:30px;height:30px"></span>
+        <span><b>Yapper</b><small>Join the chat</small></span>
+      </a>
+    </div>
+
+    <div class="latest" id="latest">
+      <p>Latest video</p>
+      <button class="player" id="player" type="button">
+        <img class="thumb" id="playerThumb" alt="">
+        <span class="shade"></span>
+        <span class="play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></span>
+        <span class="info"><span class="title" id="playerTitle"></span><span class="len" id="playerLen"></span></span>
+      </button>
+    </div>
+
+    <div class="views">
+      <svg viewBox="0 0 24 24"><path d="M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+      <span id="views">1</span>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ====== EDIT YOUR LINKS HERE ======
+  const LINKS = {
+    meta:    "https://www.meta.com/experiences/chimp-lab/1205510529308649/",
+    discord: "",   // leave "" to hide an icon
+    youtube: "https://www.youtube.com/@AsherGTYT",
+    yapper:  "https://yapin.gg/invite/jhxQr5NNPe",
+    tiktok:  ""
+  };
+  const BIO_TEXT = "Get Chimp Lab today!!!";
+  // video to show: the part after "watch?v=" in its YouTube link. Set id to "" to hide it.
+  // Updated daily by scripts/update_video.py; it rewrites everything between the VIDEO markers.
+  // VIDEO-START
+  const VIDEO = {
+    id:     "zFQfCwWy7Lw",
+    title:  "i made a mod menu",
+    length: "12:55"
+  };
+  // VIDEO-END
+  // ==================================
+
+  const player = document.getElementById("player");
+  if (VIDEO.id) {
+    document.getElementById("playerThumb").src = `https://i.ytimg.com/vi/${VIDEO.id}/hqdefault.jpg`;
+    document.getElementById("playerTitle").textContent = VIDEO.title;
+    const len = document.getElementById("playerLen");
+    if (VIDEO.length) len.textContent = VIDEO.length; else len.remove();
+    player.addEventListener("click", () => {
+      // YouTube's player refuses to run on a page not served from a web address (error 153)
+      if (!/^https?:$/.test(location.protocol)) {
+        window.open(`https://www.youtube.com/watch?v=${VIDEO.id}`, "_blank", "noopener");
+        return;
+      }
+      music.pause();
+      const box = document.createElement("div");
+      box.className = "player";
+      box.style.cursor = "default";
+      const f = document.createElement("iframe");
+      f.src = `https://www.youtube.com/embed/${VIDEO.id}?autoplay=1&rel=0&modestbranding=1`;
+      f.title = VIDEO.title;
+      f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      f.referrerPolicy = "strict-origin-when-cross-origin";
+      f.allowFullscreen = true;
+      box.append(f);
+      player.replaceWith(box);
+    });
+  } else {
+    document.getElementById("latest").remove();
+  }
+
+  document.getElementById("metaLink").href = LINKS.meta;
+  const ytBtn = document.getElementById("youtubeBtn");
+  if (LINKS.youtube) ytBtn.href = LINKS.youtube; else ytBtn.remove();
+  const yapBtn = document.getElementById("yapperBtn");
+  if (LINKS.yapper) yapBtn.href = LINKS.yapper; else yapBtn.remove();
+  for (const k of ["discord", "tiktok"]) {
+    const el = document.getElementById(k + "Link");
+    if (LINKS[k]) el.href = LINKS[k]; else el.remove();
+  }
+  if (!document.querySelector(".socials a")) document.querySelector(".socials").remove();
+
+  // counts visits in this browser only
+  try {
+    const v = (+localStorage.getItem("chimplab_views") || 0) + 1;
+    localStorage.setItem("chimplab_views", v);
+    document.getElementById("views").textContent = v.toLocaleString();
+  } catch {}
+
+  const enter = document.getElementById("enter");
+  const card = document.getElementById("card");
+  const music = document.getElementById("music");
+  const mute = document.getElementById("mute");
+  const audioBox = document.getElementById("audio");
+  const volume = document.getElementById("volume");
+  let lastVolume = 40;
+  function setVolume(v) {
+    volume.value = v;
+    volume.style.setProperty("--v", v + "%");
+    music.volume = v / 100;
+    const off = v == 0;
+    document.getElementById("volOn").style.display = off ? "none" : "";
+    document.getElementById("volOff").style.display = off ? "" : "none";
+    mute.title = off ? "Unmute" : "Mute";
+  }
+  enter.addEventListener("click", () => {
+    enter.classList.add("gone");
+    card.classList.add("show");
+    setVolume(volume.value);
+    music.play().then(() => { audioBox.style.display = "flex"; }).catch(() => {});
+    typeBio();
+  });
+  volume.addEventListener("input", () => {
+    setVolume(volume.value);
+    if (volume.value > 0) lastVolume = volume.value;
+  });
+  mute.addEventListener("click", () => {
+    setVolume(volume.value > 0 ? 0 : lastVolume);
+  });
+  for (const el of [mute, volume]) el.addEventListener("pointerup", () => el.blur());
+
+  function typeBio() {
+    const el = document.getElementById("bio");
+    let i = 0;
+    (function tick() {
+      el.textContent = BIO_TEXT.slice(0, ++i);
+      if (i < BIO_TEXT.length) setTimeout(tick, 75);
+      else el.classList.add("done");
+    })();
+  }
+
+</script>
+</body>
+</html>
