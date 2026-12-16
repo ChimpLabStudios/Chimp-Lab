@@ -57,16 +57,23 @@ def main():
         print("No regular videos found in the feed; leaving the page alone.")
         return 0
 
+    page = PAGE.read_text(encoding="utf-8")
+    length = video_length(vid)
+    if not length:
+        # YouTube sometimes hides the length from servers; keep the old one if the video is the same.
+        old = re.search(r'id:\s*"([^"]*)",[^}]*?length:\s*"([^"]*)"', page)
+        if old and old.group(1) == vid:
+            length = old.group(2)
+
     block = (
         "// VIDEO-START\n"
         "  const VIDEO = {\n"
         f"    id:     {json.dumps(vid)},\n"
         f"    title:  {json.dumps(title, ensure_ascii=False)},\n"
-        f"    length: {json.dumps(video_length(vid))}\n"
+        f"    length: {json.dumps(length)}\n"
         "  };\n"
         "  // VIDEO-END"
     )
-    page = PAGE.read_text(encoding="utf-8")
     new_page, n = re.subn(r"// VIDEO-START.*?// VIDEO-END", lambda _: block, page, flags=re.S)
     if n != 1:
         print("Could not find the VIDEO-START / VIDEO-END markers in index.html.", file=sys.stderr)
